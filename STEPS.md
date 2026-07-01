@@ -30,7 +30,7 @@ cat .git                         # a POINTER file, not a folder:
 git rev-parse --git-dir          # this worktree's PRIVATE gitdir (its own HEAD + index)
 git rev-parse --git-common-dir   # the ONE shared repo (objects + refs), same for every worktree
 ```
-Say: *"There is still only one repository. A worktree's `.git` is just a pointer. What's private to this worktree is its working files, its HEAD, and its index. The object store and the branches are shared. That is the whole mechanism: an isolated checkout over one shared history."*
+`cat .git` prints one `gitdir:` line, not a folder - the worktree's `.git` is just a pointer. `--git-dir` resolves to this worktree's private HEAD and index under `.git/worktrees/<name>/`; `--git-common-dir` resolves to the one shared repo (objects and refs). Same repository, isolated checkout.
 
 ## Step 4 - a second worktree, another commit
 ```bash
@@ -45,7 +45,7 @@ git add -A && git commit -m "feature-b: add b.txt"
 git worktree list                     # three working trees, three branches
 git log --all --oneline --graph       # all three commits live in the same history
 ```
-Say: *"One object store, so every commit is visible from every worktree."*
+`git log --all` lists all three commits from one place: one object store, so every commit is visible from every worktree.
 
 ## Step 6 - cherry-pick a worktree's commit into main
 ```bash
@@ -53,7 +53,7 @@ cd ~/wt-demo                 # the main working tree, on main
 git cherry-pick feature-a    # feature-a's commit, made in another folder, replays here
 ls                           # a.txt is here now; b.txt is not
 ```
-Say: *"Because the history is shared, the commit I made over in worktree A is a normal commit. From main I cherry-pick it in, and leave feature-b alone."*
+`a.txt` is now on `main` and `b.txt` is not. The commit made over in worktree A is a normal commit in the shared history, so cherry-pick replays it here and leaves feature-b untouched.
 
 ## Step 7 - where it errors (the gotchas)
 ```bash
@@ -72,7 +72,7 @@ git worktree list        # feature-b is still listed, now marked "prunable"
 git worktree prune       # git drops the dead record
 git worktree list        # gone
 ```
-Say: *"Git guards you: one branch per worktree, and it will not delete work you have not committed. But go around it with `rm -rf` and the registry goes stale until `git worktree prune`. That housekeeping, plus the DB and Redis each worktree needs, is exactly what wti automates so a fleet of agents never leaves junk behind."*
+Each command fails on purpose: git locks a branch to one worktree, refuses to delete uncommitted work, and leaves a hand-deleted worktree marked `prunable` until `git worktree prune` clears it. That housekeeping, plus the DB and Redis each worktree needs, is what wti automates so a fleet of agents never leaves junk behind.
 
 ## Step 8 - clean up
 ```bash
