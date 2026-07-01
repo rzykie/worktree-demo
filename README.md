@@ -1,6 +1,6 @@
 # Worktree demo
 
-A tiny, resettable git demo for teaching how `git worktree` works: make a commit on two worktrees, then cherry-pick one into `main`.
+A tiny, resettable git demo of how `git worktree` works under the hood: commit on two worktrees, peek at the plumbing, then cherry-pick one commit into `main`.
 
 Pure git, no dependencies, runs offline.
 
@@ -11,7 +11,7 @@ cd ~/wt-demo
 # then follow STEPS.md
 ```
 
-## What it shows
-A worktree is just a branch checked out in its own folder, sharing one `.git`. So its commits are normal commits you can move around. That is why `git cherry-pick feature-a`, run from `main`, pulls in work done over in another folder.
+## How it works
+Every worktree shares one repository: one object store, one set of branches. What is private to each worktree is only its working files, its `HEAD`, and its index (kept in `.git/worktrees/<name>/`). A linked worktree's `.git` is a pointer file, not a copy of the repo (`git rev-parse --git-dir` shows the private path, `--git-common-dir` the shared one). Because history is shared, a commit made in one worktree is a normal commit, which is why `git cherry-pick feature-a`, run from `main`, pulls in work done in another folder. And git locks a branch to one worktree at a time, so two HEADs never collide.
 
-See `STEPS.md` for the 6-step walkthrough.
+See `STEPS.md` for the walkthrough. It peeks at the plumbing.
