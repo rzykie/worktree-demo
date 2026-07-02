@@ -56,23 +56,33 @@ ls                           # a.txt is here now; b.txt is not
 `a.txt` is now on `main` and `b.txt` is not. The commit made over in worktree A is a normal commit in the shared history, so cherry-pick replays it here and leaves feature-b untouched.
 
 ## Step 7 - where it errors (the gotchas)
+Three things git will not let you do, one at a time.
+
+**Gotcha 1: the same branch in two worktrees.**
 ```bash
-# 1. A branch can only be checked out in one worktree at a time
 git worktree add ../dupe feature-a
 #   -> fatal: 'feature-a' is already checked out at '.../wt-demo-feature-a'
+```
+A branch is a single ref. If two worktrees checked out `feature-a`, a commit in one would move the ref out from under the other. Git blocks it up front. One branch, one worktree.
 
-# 2. Git will not remove a worktree that has uncommitted work
+**Gotcha 2: removing a worktree that has uncommitted work.**
+```bash
 cd ../wt-demo-feature-b && echo "wip" >> b.txt && cd ~/wt-demo
 git worktree remove ../wt-demo-feature-b
 #   -> fatal: '.../wt-demo-feature-b' contains modified or untracked files, use --force to delete it
+```
+We dirty `b.txt` in worktree B, then ask git to remove that worktree. Git refuses because deleting the folder would throw away the edit. `--force` overrides it; the safe move is to commit or stash first.
 
-# 3. Delete the folder by hand and the registry goes stale until you prune
+**Gotcha 3: deleting the folder by hand instead of using `git worktree remove`.**
+```bash
 rm -rf ../wt-demo-feature-b
 git worktree list        # feature-b is still listed, now marked "prunable"
 git worktree prune       # git drops the dead record
 git worktree list        # gone
 ```
-Each command fails on purpose: git locks a branch to one worktree, refuses to delete uncommitted work, and leaves a hand-deleted worktree marked `prunable` until `git worktree prune` clears it. That housekeeping, plus the DB and Redis each worktree needs, is what wti automates so a fleet of agents never leaves junk behind.
+The worktree folder is gone, but the record under `.git/worktrees/wt-demo-feature-b/` is not - `rm -rf` never touched it. `git worktree list` still shows it, tagged `prunable`. `git worktree prune` clears the dead record.
+
+That last one is the class of cleanup wti automates - the worktree folder plus the DB and Redis each agent spins up - so a fleet never leaves junk behind.
 
 ## Step 8 - clean up
 ```bash
